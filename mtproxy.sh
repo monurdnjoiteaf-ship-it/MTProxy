@@ -20,7 +20,7 @@ if [[ ${BASH_SOURCE[0]} != /usr/local/bin/tg ]]; then
   exec /usr/local/bin/tg "$@"
 fi
 exists(){ command -v docker >/dev/null && docker container inspect "$NAME" >/dev/null 2>&1; }
-link(){ local secret port ip; secret=$(docker inspect -f '{{range .Config.Cmd}}{{println .}}{{end}}' "$NAME" | tail -n1); port=$(docker port "$NAME" 3128/tcp | head -n1 | awk -F: '{print $NF}'); ip=$(curl -4fsS --max-time 15 https://api.ipify.org); printf '\nhttps://t.me/proxy?server=%s&port=%s&secret=%s\n' "$ip" "$port" "$secret"; }
+link(){ local secret port ip; secret=$(docker inspect -f '{{index .Config.Cmd 2}}' "$NAME"); [[ $secret =~ ^ee[0-9a-fA-F]+$ ]] || { echo 'Invalid proxy secret'; return 1; }; port=$(docker port "$NAME" 3128/tcp | head -n1 | awk -F: '{print $NF}'); ip=$(curl -4fsS --max-time 15 https://api.ipify.org); printf '\nhttps://t.me/proxy?server=%s&port=%s&secret=%s\n' "$ip" "$port" "$secret"; }
 bbr(){ modprobe tcp_bbr && printf 'net.core.default_qdisc=fq\nnet.ipv4.tcp_congestion_control=bbr\n' > /etc/sysctl.d/99-mtg-bbr.conf && sysctl -p /etc/sysctl.d/99-mtg-bbr.conf; }
 setup(){
  if exists; then echo '已有代理，保留现有配置'; link; return; fi
